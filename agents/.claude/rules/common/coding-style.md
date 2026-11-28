@@ -1,6 +1,7 @@
 # Engineering Practices
 
-- Think before coding. State assumptions, ask rather than guess, and stop when confused.
+- State assumptions. Verify decision-changing facts in primary sources and cite them. Ask about unresolved trade-offs.
+- When comparing systems, test the analogy with a failure case and recommend what to reuse.
 - Read before writing. Check relevant exports, callers, tests, and shared utilities before adding code.
 - Surface conflicts without blending them. Choose one pattern deliberately, explain why, and flag the other for cleanup.
 - Stay in scope. Do not refactor, rename, or improve adjacent code unless asked. Flag nearby issues instead.
