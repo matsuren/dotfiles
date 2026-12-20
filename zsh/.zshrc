@@ -242,3 +242,8 @@ function y() {
 	fi
 	rm -f -- "$tmp"
 }
+
+# Claude Code shows images automatically only in Ghostty and kitty; Rex supports them too
+if [[ $TERM_PROGRAM == rex ]]; then
+  export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
+fi
