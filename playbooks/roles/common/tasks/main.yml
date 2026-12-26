@@ -57,6 +57,7 @@
           - stow
           - tmux
           - tree
+          - tree-sitter-cli
           - zoxide
           - zsh
         state: present

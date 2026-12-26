@@ -1,0 +1,6 @@
+---
+nvim_version: 0.13.0
+nvim_archive: "{{ 'nvim-macos-arm64' if ansible_os_family == 'Darwin' else 'nvim-linux-x86_64' }}.tar.gz"
+nvim_dir: /opt/nvim-{{ nvim_version }}
+tree_sitter_version: 0.27.3
+tree_sitter_bin: '{{ ansible_env.HOME }}/.local/bin/tree-sitter-{{ tree_sitter_version }}'

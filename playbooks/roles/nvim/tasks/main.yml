@@ -1,57 +1,51 @@
 ---
-- name: Install nvim for Debian/Ubuntu
-  become: true
+- name: Install the tree-sitter CLI for Debian/Ubuntu
   when: ansible_os_family == "Debian"
   block:
-    - name: Check if nvim is installed
-      stat:
-        path: /opt/nvim-linux-x86_64/bin/nvim
-      register: nvim_installed
-    - name: Download the Neovim archive
-      ansible.builtin.get_url:
-        url: https://github.com/neovim/neovim/releases/download/v0.11.5/nvim-linux-x86_64.tar.gz
-        dest: /tmp/nvim-linux-x86_64.tar.gz
-        mode: "0644"
-      when: not nvim_installed.stat.exists
-    - name: Extract the Neovim archive to /opt
-      ansible.builtin.unarchive:
-        src: /tmp/nvim-linux-x86_64.tar.gz
-        dest: /opt
-        remote_src: yes
-        creates: /opt/nvim-linux-x86_64/bin/nvim # Idempotence check
-    - name: Remove downloaded archive
-      file:
-        path: /tmp/nvim-linux-x86_64.tar.gz
-        state: absent
-      when: not nvim_installed.stat.exists
-    - name: Symlink nvim into ~/.local/bin
-      become: false
-      ansible.builtin.file:
-        src: /opt/nvim-linux-x86_64/bin/nvim
-        dest: '{{ ansible_env.HOME }}/.local/bin/nvim'
-        state: link
-- name: Install nvim for macOS
-  when: ansible_os_family == "Darwin"
-  become: true
-  block:
-    - name: Download Neovim archive
-      ansible.builtin.get_url:
-        url: "https://github.com/neovim/neovim/releases/download/v0.11.7/nvim-macos-arm64.tar.gz"
-        dest: /tmp/nvim-macos-arm64.tar.gz
-        mode: '0644'
-    - name: Remove previous extracted Neovim
-      ansible.builtin.file:
-        path: /opt/nvim-macos-arm64
-        state: absent
-    - name: Extract Neovim
+    # nvim-treesitter builds parsers with this CLI. On macOS, the common role installs it.
+    # The release binary needs glibc 2.39 (Ubuntu 24.04, Debian 13), so run it before installing it.
+    - name: Download the tree-sitter CLI
       ansible.builtin.shell:
-        cmd: tar xzf /tmp/nvim-macos-arm64.tar.gz -C /opt
-    - name: Symlink nvim
+        cmd: >
+          set -o pipefail;
+          curl -fsSL https://github.com/tree-sitter/tree-sitter/releases/download/v{{ tree_sitter_version }}/tree-sitter-linux-x64.gz
+          | gunzip > {{ tree_sitter_bin }}.part
+          && chmod 0755 {{ tree_sitter_bin }}.part
+          && {{ tree_sitter_bin }}.part --version
+          && mv {{ tree_sitter_bin }}.part {{ tree_sitter_bin }}
+        creates: '{{ tree_sitter_bin }}'
+        executable: /bin/bash
+    - name: Symlink tree-sitter into ~/.local/bin
       ansible.builtin.file:
-        src: /opt/nvim-macos-arm64/bin/nvim
-        dest: /opt/homebrew/bin/nvim
+        src: '{{ tree_sitter_bin }}'
+        dest: '{{ ansible_env.HOME }}/.local/bin/tree-sitter'
         state: link
-        force: true
+- name: Install nvim to a versioned directory in /opt
+  become: true
+  # Rename the directory last, so an interrupted run does not look like a complete install.
+  ansible.builtin.shell:
+    cmd: >
+      rm -rf {{ nvim_dir }}.part
+      && mkdir {{ nvim_dir }}.part
+      && curl -fsSL -o /tmp/{{ nvim_archive }} https://github.com/neovim/neovim/releases/download/v{{ nvim_version }}/{{ nvim_archive }}
+      && tar xzf /tmp/{{ nvim_archive }} --no-same-owner --strip-components=1 -C {{ nvim_dir }}.part
+      && rm /tmp/{{ nvim_archive }}
+      && mv {{ nvim_dir }}.part {{ nvim_dir }}
+    creates: '{{ nvim_dir }}'
+- name: Symlink nvim for Debian/Ubuntu
+  when: ansible_os_family == "Debian"
+  ansible.builtin.file:
+    src: '{{ nvim_dir }}/bin/nvim'
+    dest: '{{ ansible_env.HOME }}/.local/bin/nvim'
+    state: link
+- name: Symlink nvim for macOS
+  become: true
+  when: ansible_os_family == "Darwin"
+  ansible.builtin.file:
+    src: '{{ nvim_dir }}/bin/nvim'
+    dest: /opt/homebrew/bin/nvim
+    state: link
+    force: true
 - name: Install Neovim config
   ansible.builtin.git:
     repo: git@github.com:matsuren/nvim-config.git
